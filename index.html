@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOMBRA | SYSTEM</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #000;
+    font-family: 'Segoe UI', 'Arial Black', sans-serif;
+  }
+
+  /* ===== Video Background ===== */
+  .video-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #000;
+  }
+
+  .video-bg video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: brightness(0.4) contrast(1.2) saturate(1.2) hue-rotate(330deg);
+    pointer-events: none;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.7), rgba(0,0,0,0.2) 40%, rgba(0,0,0,0.8));
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .click-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  /* ===== Header ===== */
+  .lrz-name {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+    font-weight: 900;
+    letter-spacing: 0.35em;
+    color: #ffffff;
+    text-transform: uppercase;
+    line-height: 1;
+    text-align: center;
+    text-shadow: 0 0 10px rgba(255,0,51,0.8), 0 0 25px rgba(255,0,51,0.4), 0 4px 15px rgba(0,0,0,0.8);
+    pointer-events: none;
+    animation: namePulse 3s ease-in-out infinite alternate;
+  }
+
+  @keyframes namePulse {
+    0% { opacity: 0.85; text-shadow: 0 0 8px rgba(255,0,51,0.5), 0 4px 15px rgba(0,0,0,0.8); }
+    100% { opacity: 1; text-shadow: 0 0 18px rgba(255,0,51,0.8), 0 4px 15px rgba(0,0,0,0.8); }
+  }
+
+  .lrz-line {
+    position: fixed;
+    top: calc(20px + clamp(1.4rem, 3.5vw, 2.2rem) + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: clamp(80px, 15vw, 160px);
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, #ff0033, transparent);
+    z-index: 10;
+    box-shadow: 0 0 10px rgba(255,0,51,0.8);
+    pointer-events: none;
+  }
+
+  /* ===== Tabs ===== */
+  .tabs-container {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 12px;
+    background: rgba(5, 0, 0, 0.6);
+    border: 1px solid rgba(255, 0, 51, 0.2);
+    border-radius: 14px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(255, 0, 51, 0.05);
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 95vw;
+  }
+
+  .tab-btn {
+    position: relative;
+    padding: 8px 18px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #aaa;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    font-size: 0.85rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .tab-btn:hover {
+    background: rgba(255, 0, 51, 0.1);
+    border-color: #ff0033;
+    color: #fff;
+    box-shadow: 0 0 15px rgba(255, 0, 51, 0.4);
+    transform: translateY(-2px);
+  }
+
+  .tab-btn.active {
+    background: #ff0033;
+    color: #fff;
+    border-color: #ff0033;
+    box-shadow: 0 0 20px rgba(255, 0, 51, 0.8), 0 0 40px rgba(255, 0, 51, 0.4);
+  }
+
+  /* ===== Panels ===== */
+  .nuke-panel, .spam-panel {
+    position: absolute;
+    top: 160px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    width: 100%;
+    max-width: 480px;
+    background: rgba(10, 0, 0, 0.8);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 0, 51, 0.3);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8), inset 0 0 30px rgba(255, 0, 51, 0.03);
+    margin-bottom: 100px;
+  }
+
+  .nuke-title {
+    text-align: center;
+    font-family: 'Courier New', monospace;
+    font-weight: 900;
+    font-size: 1.2rem;
+    letter-spacing: 3px;
+    color: #fff;
+    margin-bottom: 20px;
+    text-shadow: 0 0 15px rgba(255, 0, 51, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .nuke-title::before, .nuke-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 0, 51, 0.4), transparent);
+  }
+
+  .nuke-form-group { margin-bottom: 16px; }
+
+  .nuke-label {
+    display: block;
+    font-family: 'Courier New', monospace;
+    font-size: 0.75rem;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .nuke-input, .nuke-select, .nuke-textarea {
+    width: 100%;
+    padding: 11px 14px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 0, 51, 0.2);
+    border-radius: 8px;
+    color: #fff;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    outline: none;
+    transition: all 0.3s ease;
+  }
+
+  .nuke-textarea {
+    min-height: 80px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  .nuke-input:focus, .nuke-select:focus, .nuke-textarea:focus {
+    border-color: #ff0033;
+    box-shadow: 0 0 15px rgba(255, 0, 51, 0.3);
+    background: rgba(20, 0, 0, 0.7);
+  }
+
+  .nuke-select {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff0033'%3e%3cpath d='M7 10l5 5 5-5z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: left 10px center;
+    background-size: 18px;
+    padding-left: 34px;
+  }
+
+  .nuke-select option { background: #0a0000; color: #fff; }
+
+  .checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    background: rgba(255, 0, 51, 0.05);
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 0, 51, 0.1);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  
+  .checkbox-group:hover {
+    background: rgba(255, 0, 51, 0.1);
+    border-color: rgba(255, 0, 51, 0.3);
+  }
+
+  .checkbox-group input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: #ff0033;
+  }
+
+  .checkbox-group label {
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: #fff;
+    cursor: pointer;
+    letter-spacing: 1px;
+    flex: 1;
+  }
+
+  .section-divider {
+    border: 1px solid rgba(255, 0, 51, 0.2);
+    border-radius: 8px;
+    margin-bottom: 16px;
+    background: rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  
+  .section-header {
+    background: rgba(255, 0, 51, 0.1);
+    padding: 10px 15px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    font-size: 0.8rem;
+    color: #ff0033;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+  }
+  
+  .section-content {
+    padding: 15px;
+    display: none;
+  }
+  
+  .section-divider.open .section-content {
+    display: block;
+  }
+
+  .btn-group { display: flex; gap: 15px; margin-top: 20px; }
+
+  .confirm-btn {
+    flex: 1;
+    padding: 14px;
+    background: linear-gradient(135deg, #ff0033, #cc0029);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'Courier New', monospace;
+    font-weight: 900;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 20px rgba(255, 0, 51, 0.4);
+  }
+
+  .confirm-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 35px rgba(255, 0, 51, 0.8), 0 0 70px rgba(255, 0, 51, 0.3);
+  }
+
+  .confirm-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  .btn-stop {
+    background: linear-gradient(135deg, #555, #333);
+    box-shadow: none;
+  }
+  .btn-stop:hover {
+    background: linear-gradient(135deg, #777, #444);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+  }
+
+  /* ===== Logs Panel ===== */
+  .logs-panel {
+    position: absolute;
+    top: 160px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    width: 100%;
+    max-width: 600px;
+    height: 400px;
+    background: rgba(5, 0, 0, 0.95);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255, 0, 51, 0.3);
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.9);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin-bottom: 100px;
+  }
+
+  .logs-header {
+    display: flex;
+    align-items: center;
+    padding: 10px 15px;
+    background: rgba(20, 0, 0, 0.9);
+    border-bottom: 1px solid rgba(255, 0, 51, 0.1);
+    gap: 8px;
+  }
+
+  .logs-header .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .logs-header .dot.red { background: #ff0033; box-shadow: 0 0 10px #ff0033; }
+  .logs-header .dot.yellow { background: #ffbd2e; }
+  .logs-header .dot.green { background: #27c93f; }
+
+  .logs-title {
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.6);
+    margin-left: 10px;
+  }
+
+  .logs-content {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: #00ff66;
+    direction: ltr;
+    text-align: left;
+  }
+
+  .log-line { margin-bottom: 4px; word-break: break-all; animation: logFadeIn 0.3s ease; }
+  @keyframes logFadeIn { 0% { opacity: 0; transform: translateX(-10px); } 100% { opacity: 1; transform: translateX(0); } }
+  .log-line .timestamp { color: #888; margin-right: 8px; }
+  .log-line .info { color: #00bfff; }
+  .log-line .success { color: #00ff66; }
+  .log-line .warn { color: #ffcc00; }
+  .log-line .error { color: #ff0033; }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 700px) {
+    .tabs-container { top: 70px; gap: 6px; padding: 6px; }
+    .tab-btn { padding: 6px 10px; font-size: 0.7rem; }
+    .nuke-panel, .spam-panel { padding: 18px; max-width: 95vw; top: 140px; }
+    .logs-panel { width: 95vw; height: 350px; top: 140px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="video-bg">
+    <video id="lrzVideo" src="https://files.catbox.moe/4t07hc.mp4" autoplay muted loop playsinline preload="auto" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video>
+  </div>
+
+  <div class="overlay"></div>
+  <div class="click-overlay" id="clickOverlay"></div>
+
+  <div class="lrz-name">SOMBRA</div>
+  <div class="lrz-line"></div>
+
+  <div class="tabs-container">
+    <button class="tab-btn active" data-tab="nuke">NUKE</button>
+    <button class="tab-btn" data-tab="spam">SPAM WEBHOOK</button>
+    <button class="tab-btn" data-tab="logs">LOGS</button>
+  </div>
+
+  <!-- NUKE Panel -->
+  <div class="nuke-panel" id="nukePanel">
+    <div class="nuke-title">ANNIHILATE SERVER</div>
+    
+    <div class="nuke-form-group">
+      <label class="nuke-label">Discord Token</label>
+      <input type="password" class="nuke-input" id="discordToken" placeholder="Enter your token..." autocomplete="off">
+    </div>
+
+    <div class="nuke-form-group">
+      <label class="nuke-label">Guild (Server) ID</label>
+      <input type="text" class="nuke-input" id="guildId" placeholder="Enter Server ID..." autocomplete="off">
+    </div>
+
+    <div class="nuke-form-group">
+      <label class="nuke-label">Nuke Message</label>
+      <textarea class="nuke-textarea" id="nukeMessage" placeholder="Enter message to send in every channel..."></textarea>
+    </div>
+
+    <div class="nuke-form-group">
+      <label class="nuke-label">Number of Rooms to Create</label>
+      <input type="number" class="nuke-input" id="roomsCount" placeholder="e.g., 10" min="0" max="100" value="0">
+    </div>
+
+    <div class="nuke-form-group">
+      <label class="nuke-label">Messages per Room</label>
+      <input type="number" class="nuke-input" id="msgPerRoom" placeholder="e.g., 5" min="0" max="50" value="0">
+    </div>
+
+    <div class="checkbox-group" onclick="document.getElementById('massKick').click()">
+      <input type="checkbox" id="massKick" onclick="event.stopPropagation()">
+      <label for="massKick">MASS KICK MEMBERS</label>
+    </div>
+
+    <div class="checkbox-group" onclick="document.getElementById('massBan').click()">
+      <input type="checkbox" id="massBan" onclick="event.stopPropagation()">
+      <label for="massBan">MASS BAN MEMBERS</label>
+    </div>
+
+    <div class="checkbox-group" onclick="document.getElementById('deleteRoles').click()">
+      <input type="checkbox" id="deleteRoles" onclick="event.stopPropagation()">
+      <label for="deleteRoles">DELETE ALL ROLES</label>
+    </div>
+
+    <!-- Section: Server Name & Desc -->
+    <div class="section-divider">
+      <div class="section-header" onclick="this.parentElement.classList.toggle('open')">
+        <span>SERVER SETTINGS</span>
+        <span>+</span>
+      </div>
+      <div class="section-content">
+        <div class="nuke-form-group">
+          <label class="nuke-label">Server Name</label>
+          <input type="text" class="nuke-input" id="serverName" placeholder="New server name..." autocomplete="off">
+        </div>
+        <div class="nuke-form-group" style="margin-bottom:0;">
+          <label class="nuke-label">Server Description</label>
+          <textarea class="nuke-textarea" id="serverDesc" placeholder="New server description..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section: Create Roles -->
+    <div class="section-divider">
+      <div class="section-header" onclick="this.parentElement.classList.toggle('open')">
+        <span>CREATE ROLES</span>
+        <span>+</span>
+      </div>
+      <div class="section-content">
+        <div class="nuke-form-group">
+          <label class="nuke-label">Roles Amount</label>
+          <input type="number" class="nuke-input" id="roleCount" placeholder="Enter number of roles..." min="0" max="50" value="0" oninput="generateRoleInputs(this.value)">
+        </div>
+        <div class="role-input-container" id="rolesContainer"></div>
+      </div>
+    </div>
+
+    <button class="confirm-btn" id="confirmNukeBtn">START NUKE</button>
+  </div>
+
+  <!-- SPAM Panel -->
+  <div class="spam-panel hidden" id="spamPanel">
+    <div class="nuke-title">SPAM WEBHOOK</div>
+    
+    <div class="section-divider open">
+      <div class="section-header" onclick="this.parentElement.classList.toggle('open')">
+        <span>WEBHOOK CONFIG</span>
+        <span>-</span>
+      </div>
+      <div class="section-content">
+        <div class="nuke-form-group">
+          <label class="nuke-label">Webhook URL</label>
+          <input type="text" class="nuke-input" id="webhookUrl" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
+        </div>
+        <div class="nuke-form-group">
+          <label class="nuke-label">Webhook Name</label>
+          <input type="text" class="nuke-input" id="webhookName" placeholder="Custom Name (e.g. SOMBRA)..." autocomplete="off">
+        </div>
+        <div class="nuke-form-group">
+          <label class="nuke-label">Webhook Avatar URL</label>
+          <input type="text" class="nuke-input" id="webhookAvatar" placeholder="https://..." autocomplete="off">
+        </div>
+      </div>
+    </div>
+
+    <div class="section-divider open">
+      <div class="section-header" onclick="this.parentElement.classList.toggle('open')">
+        <span>MESSAGE CONFIG</span>
+        <span>-</span>
+      </div>
+      <div class="section-content">
+        <div class="nuke-form-group">
+          <label class="nuke-label">Message</label>
+          <textarea class="nuke-textarea" id="webhookMessage" placeholder="Type your spam message..."></textarea>
+        </div>
+        <div class="nuke-form-group">
+          <label class="nuke-label">How Many Messages (Max 1000)</label>
+          <input type="number" class="nuke-input" id="spamAmount" placeholder="Amount..." min="1" max="1000" value="10">
+        </div>
+        <div style="display:flex; gap:10px; margin-bottom:0;">
+          <div style="flex:1;">
+            <label class="nuke-label">Ping @everyone</label>
+            <select class="nuke-select" id="pingEveryone">
+              <option value="false" selected>False</option>
+              <option value="true">True</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label class="nuke-label">Ping @here</label>
+            <select class="nuke-select" id="pingHere">
+              <option value="false" selected>False</option>
+              <option value="true">True</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="confirm-btn" id="startSpamBtn">START SPAM</button>
+      <button class="confirm-btn btn-stop" id="stopSpamBtn" disabled>STOP SPAM</button>
+    </div>
+  </div>
+
+  <!-- LOGS Panel -->
+  <div class="logs-panel hidden" id="logsPanel">
+    <div class="logs-header">
+      <div class="dot red"></div>
+      <div class="dot yellow"></div>
+      <div class="dot green"></div>
+      <span class="logs-title">SOMBRA://LOGS_LIVE_FEED</span>
+    </div>
+    <div class="logs-content" id="logsContent"></div>
+  </div>
+
+<script>
+  const video = document.getElementById('lrzVideo');
+  const clickOverlay = document.getElementById('clickOverlay');
+  let soundOn = false;
+  function enableSound() {
+    if (soundOn) return;
+    soundOn = true;
+    video.muted = false;
+    video.volume = 1;
+    video.play().catch(() => {});
+  }
+  clickOverlay.addEventListener('click', enableSound, { once: true });
+  video.addEventListener('pause', () => setTimeout(() => video.play().catch(() => {}), 50));
+  setInterval(() => { if (video.paused) video.play().catch(() => {}); }, 1000);
+
+  const tabs = document.querySelectorAll('.tab-btn');
+  const panels = { nuke: document.getElementById('nukePanel'), spam: document.getElementById('spamPanel'), logs: document.getElementById('logsPanel') };
+  
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      Object.values(panels).forEach(p => p.classList.add('hidden'));
+      panels[tab.dataset.tab].classList.remove('hidden');
+    });
+  });
+
+  const logsContent = document.getElementById('logsContent');
+  function log(type, msg) {
+    const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+    const div = document.createElement('div');
+    div.className = 'log-line';
+    let cls = type === 'success' ? 'success' : type === 'error' ? 'error' : type === 'warn' ? 'warn' : 'info';
+    div.innerHTML = `<span class="timestamp">[${time}]</span> <span class="${cls}">[${type.toUpperCase()}]</span> ${msg}`;
+    logsContent.appendChild(div);
+    logsContent.scrollTop = logsContent.scrollHeight;
+  }
+
+  const rolesContainer = document.getElementById('rolesContainer');
+  function generateRoleInputs(val) {
+    rolesContainer.innerHTML = '';
+    let count = parseInt(val);
+    if (isNaN(count) || count < 0) count = 0;
+    if (count > 50) count = 50;
+    for (let i = 1; i <= count; i++) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'nuke-input';
+      input.placeholder = `Role ${i} Name`;
+      input.style.marginBottom = '5px';
+      rolesContainer.appendChild(input);
+    }
+  }
+
+  // NUKE LOGIC
+  document.getElementById('confirmNukeBtn').addEventListener('click', async () => {
+    const token = document.getElementById('discordToken').value.trim();
+    const guildId = document.getElementById('guildId').value.trim();
+    
+    if (!token) { document.getElementById('discordToken').style.borderColor = '#ff3355'; setTimeout(() => document.getElementById('discordToken').style.borderColor = '', 1500); return; }
+    if (!guildId) { document.getElementById('guildId').style.borderColor = '#ff3355'; setTimeout(() => document.getElementById('guildId').style.borderColor = '', 1500); return; }
+
+    const roleInputs = rolesContainer.querySelectorAll('input');
+    const roles = Array.from(roleInputs).map(inp => inp.value.trim()).filter(v => v);
+
+    const payload = {
+      token, guildId,
+      channelCount: parseInt(document.getElementById('roomsCount').value) || 0,
+      messagesPerChannel: parseInt(document.getElementById('msgPerRoom').value) || 0,
+      message: document.getElementById('nukeMessage').value.trim(),
+      serverName: document.getElementById('serverName').value.trim(),
+      serverDescription: document.getElementById('serverDesc').value.trim(),
+      roles: roles,
+      massKick: document.getElementById('massKick').checked,
+      massBan: document.getElementById('massBan').checked,
+      deleteRoles: document.getElementById('deleteRoles').checked
+    };
+
+    log('warn', 'Connecting to SOMBRA Backend...');
+    panels.nuke.classList.add('hidden');
+    panels.logs.classList.remove('hidden');
+    document.querySelector('[data-tab="logs"]').classList.add('active');
+    
+    try {
+      const res = await fetch('http://localhost:3000/api/nuke', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        log('success', data.message);
+      } else log('error', `Failed: ${data.error}`);
+    } catch (err) { log('error', `Connection failed. Is server.js running? ${err.message}`); }
+  });
+
+  // SPAM LOGIC
+  const startBtn = document.getElementById('startSpamBtn');
+  const stopBtn = document.getElementById('stopSpamBtn');
+
+  startBtn.addEventListener('click', async () => {
+    const url = document.getElementById('webhookUrl').value.trim();
+    if (!url) { log('error', 'Webhook URL required.'); return; }
+
+    const payload = {
+      url,
+      name: document.getElementById('webhookName').value.trim(),
+      avatar: document.getElementById('webhookAvatar').value.trim(),
+      message: document.getElementById('webhookMessage').value.trim(),
+      amount: parseInt(document.getElementById('spamAmount').value) || 1,
+      pingEveryone: document.getElementById('pingEveryone').value === 'true',
+      pingHere: document.getElementById('pingHere').value === 'true'
+    };
+
+    log('warn', 'INITIATING WEBHOOK SPAM...');
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    
+    try {
+      const res = await fetch('http://localhost:3000/api/spam/start', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) log('success', data.message);
+      else { log('error', `Failed: ${data.error}`); startBtn.disabled = false; stopBtn.disabled = true; }
+    } catch (err) {
+      log('error', `Connection failed: ${err.message}`);
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    }
+  });
+
+  stopBtn.addEventListener('click', async () => {
+    log('warn', 'SENDING STOP SIGNAL...');
+    try {
+      const res = await fetch('http://localhost:3000/api/spam/stop', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json();
+      if (data.success) {
+        log('success', data.message);
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+      } else {
+        log('error', `Failed to stop: ${data.error}`);
+      }
+    } catch (err) {
+      log('error', `Connection failed: ${err.message}`);
+    }
+  });
+</script>
+</body>
+</html>
