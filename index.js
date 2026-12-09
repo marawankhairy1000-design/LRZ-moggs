@@ -88,41 +88,73 @@ app.post('/api/nuke', async (req, res) => {
     }
 });
 
-// ==================== SPAM ====================
+// ==================== SPAM (FIXED FOR VERCEL) ====================
 app.post('/api/spam/start', async (req, res) => {
     const { url, name, avatar, message, amount, pingEveryone, pingHere } = req.body || {};
-    if (!url || !amount) return res.status(400).json({ error: 'url & amount required' });
-    if (spamState.active) return res.status(400).json({ error: 'Spam is already active.' });
+    
+    if (!url || !amount) {
+        return res.status(400).json({ success: false, error: 'url & amount required' });
+    }
+    
+    if (spamState.active) {
+        return res.status(400).json({ success: false, error: 'Spam is already active.' });
+    }
+
     spamState = { active: true, sent: 0 };
-    res.json({ success: true, message: 'Spam started.' });
+    
+    // الرد الفوري عشان Vercel ما يقطع الاتصال
+    res.json({ success: true, message: 'Spam started in background.' });
+
+    // التشغيل في الخلفية
     (async () => {
         let content = message || '';
         if (pingEveryone) content = '@everyone ' + content;
         if (pingHere) content = '@here ' + content;
-        const LIMIT = 15;
-        while (spamState.active && spamState.sent < amount) {
-            const batch = [];
-            for (let i = 0; i < LIMIT && spamState.sent + i < amount; i++) {
-                batch.push(
-                    axios.post(url + '?wait=true', { username: name || 'LRZ', avatar_url: avatar || undefined, content, allowed_mentions: { parse: ['everyone', 'roles', 'users'] } }).then(() => { spamState.sent++; })
-                    .catch((e) => {
-                        if (e.response && e.response.status === 429) {
-                            const wait = (e.response.data.retry_after || 0.5) * 1000;
-                            return sleep(wait).then(() => axios.post(url + '?wait=true', { username: name || 'LRZ', avatar_url: avatar || undefined, content, allowed_mentions: { parse: ['everyone', 'roles', 'users'] } }).then(() => { spamState.sent++; }).catch(() => {}));
-                        }
-                        spamState.sent++;
-                    })
-                );
+
+        const LIMIT = 10; // قللنا العدد عشان Vercel يخلص قبل الـ 10 ثواني
+        let sentCount = 0;
+
+        try {
+            while (spamState.active && sentCount < amount) {
+                const batch = [];
+                for (let i = 0; i < LIMIT && sentCount + i < amount; i++) {
+                    batch.push(
+                        axios.post(url + '?wait=true', { 
+                            username: name || 'LRZ', 
+                            avatar_url: avatar || undefined, 
+                            content, 
+                            allowed_mentions: { parse: ['everyone', 'roles', 'users'] } 
+                        })
+                        .then(() => { sentCount++; spamState.sent++; })
+                        .catch((e) => {
+                            if (e.response && e.response.status === 429) {
+                                const wait = (e.response.data.retry_after || 0.5) * 1000;
+                                return sleep(wait).then(() => {
+                                    return axios.post(url + '?wait=true', { 
+                                        username: name || 'LRZ', 
+                                        avatar_url: avatar || undefined, 
+                                        content, 
+                                        allowed_mentions: { parse: ['everyone', 'roles', 'users'] } 
+                                    }).then(() => { sentCount++; spamState.sent++; });
+                                });
+                            }
+                            sentCount++; 
+                        })
+                    );
+                }
+                await Promise.allSettled(batch);
+                await sleep(200);
             }
-            await Promise.allSettled(batch);
-            await sleep(150);
+        } catch (err) {
+            console.error("Spam background error:", err.message);
+        } finally {
+            spamState.active = false;
         }
-        spamState.active = false;
     })();
 });
 
 app.post('/api/spam/stop', (req, res) => {
-    if (!spamState.active) return res.status(400).json({ error: 'Spam is not active.' });
+    if (!spamState.active) return res.status(400).json({ success: false, error: 'Spam is not active.' });
     spamState.active = false;
     res.json({ success: true, message: 'Spam stopped.' });
 });
